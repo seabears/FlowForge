@@ -1,3 +1,5 @@
+> **v0.8.3 변경** — 검증은 JavaScript 단독으로 실행합니다. 아래 Rust 관련 내용은 이전 버전 기록입니다.
+
 # FlowForge v0.6.0 — 구현 현황과 확인 사항
 
 이 파일은 **전체 확정 요구사항**(`FlowForge_FULL_REQUIREMENTS.md`)과 달리 실제 이번 배포의 상태를 보고한다. 완료라고 표시한 항목도 실제 VSCode Extension Host에서 검증된 것은 아니다.
@@ -61,3 +63,16 @@
 - Existing Webview panel localStorage values are migrated to the unified settings file when the editor initializes; new panel changes are written centrally.
 - Removed contributed VSCode theme/grid settings as active sources of truth; rustBinary remains an extension runtime configuration.
 - Node syntax and 10 automated test files passed. Real Windows VSCode migration/extension-host validation remains required.
+
+## v0.9.0 · 2026-12-03
+
+| 요구사항 | 변경 위치 | 확인 방법과 결과 |
+|---|---|---|
+| ARC-01, EDGE-06 | extension.js, core/model.js, package.json | Node 검증 및 회귀 테스트 11개 통과. JavaScript 단독 실행. 기존 설정 호환을 위해 확장 ID 유지 |
+| UI-01, UI-04, UI-10 | media/editor.js, media/editor.css | test/editor_browser.js에서 Chrome 600·760·1024px 툴바와 좁은 창 패널 전환 통과. 다크·라이트 화면 확인 |
+| NODE-03, NODE-04, NODE-07, NODE-12 | quick, placeBlock, rename | 삽입, 빈 공간 생성, 출력 드래그와 취소, 이름 편집, 한 번에 실행 취소 및 다시 실행 통과 |
+| UX-06, LOCK-05, EDGE-12 | moveSegmentPath, edgesHtml | 선분 이동 뒤 정수 격자·직각 경로 유지, 잠금 명령과 잠긴 선의 편집 제한 통과 |
+| DATA-05 | problems, showIssues | 다중 출력의 블록 및 관련 선 선택 통과 |
+| ARC-05 | VS Code 확장 호스트 | Windows VSCode 실환경 미검증. 브라우저 검사는 VS Code 메시지 경계를 모의하며 실제 디스크 저장과 단축키 전달은 별도 확인 필요 |
+
+Chrome과 Playwright가 준비된 개발 환경에서 저장소 루트의 `node test/editor_browser.js`로 편집기 상호작용을 검사한다. 런타임에 Playwright는 필요하지 않다.

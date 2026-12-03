@@ -35,3 +35,11 @@ It represents conditions, operations, and data flow through blocks and connectio
 - **VS Code integration:** Bring visual logic design into the same environment as source-code development.
 
 FlowForge is an ongoing project focused on **intuitive interaction, consistent visual design, and a clear data model**.
+
+## v0.9.0
+
+- 출력 포트를 빈 곳으로 끌어 다음 블록을 연결하세요. 연결선 위의 `+`로 중간에 삽입하고 Ctrl+Z 한 번으로 되돌릴 수 있습니다.
+- 더블클릭 또는 F2로 블록 이름을 바꾸세요. 검증 결과를 누르면 문제 블록과 관련 선이 강조됩니다.
+- JavaScript만으로 동작합니다. 기존 확장 ID와 설정은 유지합니다.
+
+Drag a flow output onto empty space to create a connected block. Use `+` to insert a step, F2 to rename, and the validation list to locate problems. The JavaScript-only extension retains its existing ID and settings.

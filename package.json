@@ -2,7 +2,7 @@
   "name": "flowforge-rust",
   "displayName": "FlowForge — Visual Logic IDE",
   "description": "Grid-locked visual logic design, versioned .flow.json, diagram diff and simulation.",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "publisher": "local-dev",
   "license": "MIT",
   "engines": {
@@ -32,7 +32,7 @@
       },
       {
         "command": "flowforge.validate",
-        "title": "FlowForge: Validate Diagram (Rust)"
+        "title": "FlowForge: Validate Diagram"
       },
       {
         "command": "flowforge.linkSource",
@@ -140,16 +140,6 @@
         }
       ]
     },
-    "configuration": {
-      "title": "FlowForge",
-      "properties": {
-        "flowforge.rustBinary": {
-          "type": "string",
-          "default": "",
-          "description": "Optional path to compiled flowforge-core CLI. If unset, the extension checks its bundled binary and PATH."
-        }
-      }
-    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -253,5 +243,8 @@
         "when": "flowforge.canvasFocus"
       }
     ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
   }
 }

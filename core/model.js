@@ -29,15 +29,35 @@ function normalize(raw){if(raw?.schemaVersion===2){const d=clone(raw);d.layout??
  const targetPort=(to.ports.find(p=>p.direction==='input'&&p.kind==='flow')||{}).id;if(!out||!targetPort)continue;d.edges.push({id:e.id||uid('e'),kind:'flow',source:{nodeId:from.id,portId:out},target:{nodeId:to.id,portId:targetPort},label:e.label||''});}
  return {document:d,migrated:true,notes};}
  throw Error('지원하지 않는 FlowForge 파일 형식');}
-function problems(doc){const result=[],put=(severity,msg,nodeId)=>result.push({severity,message:msg,nodeId});if(!doc||doc.schemaVersion!==2||!Array.isArray(doc.nodes)||!Array.isArray(doc.edges))return [{severity:'error',message:'스키마 v2가 아닙니다'}];
+function problems(doc){const result=[],put=(severity,msg,nodeId)=>result.push({severity,message:msg,nodeId});if(doc?.schemaVersion!==2)return [{severity:'error',message:'스키마 v2가 아닙니다'}];
+ // Validate the raw document before building adjacency lists or reading ports.
+ for (const key of ['nodes','edges']) {
+   if (!Array.isArray(doc[key])) put('error', key+' 배열 없음');
+   else if (doc[key].some(item=>!item || typeof item!=='object' || Array.isArray(item))) put('error', key+' 항목 형식 오류');
+ }
+ if (result.length) return result;
+ for (const n of doc.nodes) {
+   if (typeof n.id!=='string') put('error','노드 ID는 문자열이어야 합니다');
+   if (!Array.isArray(n.ports) || n.ports.some(p=>!p || typeof p.id!=='string')) put('error','포트 배열 또는 ID 오류',n.id);
+ }
+ if (result.length) return result;
  const ids=new Set(),edgeIds=new Set(),lookup=new Map();for(const n of doc.nodes){if(!n.id||ids.has(n.id))put('error',`중복/빈 노드 ID: ${n.id}`,n.id);ids.add(n.id);lookup.set(n.id,n);if(!TYPES[n.type])put('error',`알 수 없는 블록 유형 ${n.type}`,n.id);const ps=new Set();for(const p of n.ports||[]){if(!p.id||ps.has(p.id))put('error',`포트 ID 중복 ${p.id}`,n.id);ps.add(p.id);if(!['flow','data'].includes(p.kind))put('error','포트 kind 오류',n.id);if(p.kind==='data'&&!p.dataType)put('error','Data 포트 자료형 누락',n.id);}}
  const outputs=new Map(),dataInputs=new Map(),adj=new Map();for(const n of doc.nodes)adj.set(n.id,[]);
  for(const e of doc.edges){if(edgeIds.has(e.id))put('error',`간선 ID 중복: ${e.id}`);edgeIds.add(e.id);const a=lookup.get(e.source?.nodeId),b=lookup.get(e.target?.nodeId);if(!a||!b){put('error',`간선 ${e.id}: 노드가 없음`);continue;}const pa=(a.ports||[]).find(p=>p.id===e.source.portId),pb=(b.ports||[]).find(p=>p.id===e.target.portId);if(!pa||!pb){put('error',`간선 ${e.id}: 포트가 없음`,a.id);continue;}if(pa.direction!=='output'||pb.direction!=='input'||pa.kind!==pb.kind||pa.kind!==e.kind)put('error',`간선 ${e.id}: 방향 또는 종류 불일치`,a.id);
- if(e.kind==='data'){if(pa.dataType!==pb.dataType)put('error',`간선 ${e.id}: 자료형 불일치 (${pa.dataType}→${pb.dataType})`,b.id);const key=b.id+':'+pb.id;dataInputs.set(key,(dataInputs.get(key)||0)+1)}else{const key=a.id+':'+pa.id;outputs.set(key,(outputs.get(key)||0)+1);adj.get(a.id).push(b.id)}}
- for(const [k,v] of outputs)if(v>1)put('error',`출력 포트 다중 Flow 연결: ${k}`);for(const [k,v] of dataInputs)if(v>1)put('error',`Data 입력 포트 다중 연결: ${k}`);
+ if(e.kind==='data'){if(pa.dataType!==pb.dataType)put('error',`간선 ${e.id}: 자료형 불일치 (${pa.dataType}→${pb.dataType})`,b.id);recordPort(dataInputs,b.id,pb.id,e.id)}else{recordPort(outputs,a.id,pa.id,e.id);adj.get(a.id).push(b.id)}}
+ // Keep the exact port and edge IDs so the editor can navigate without parsing messages.
+ function recordPort(map,nodeId,portId,edgeId){
+  const key=JSON.stringify([nodeId,portId]);
+  if(!map.has(key))map.set(key,{nodeId,portId,edgeIds:[]});
+  map.get(key).edgeIds.push(edgeId);
+ }
+ for(const [map,label] of [[outputs,'출력 포트 다중 Flow 연결'],[dataInputs,'Data 입력 포트 다중 연결']]){
+  for(const group of map.values())if(group.edgeIds.length>1)
+   result.push({severity:'error',message:label+': '+group.nodeId+':'+group.portId,...group});
+ }
  const layout=doc.layout?.nodes||{};for(const n of doc.nodes){const l=layout[n.id];if(!l){put('error','레이아웃이 없습니다',n.id);continue}if(![l.x,l.y,l.w,l.h].every(Number.isInteger)||l.w<=0||l.h<=0)put('error','레이아웃은 정수 격자 좌표·양수 크기여야 합니다',n.id);for(const p of n.ports||[]){const pos=l.portPositions?.[p.id];if(!pos||!['top','bottom','left','right'].includes(pos.side)||!Number.isInteger(pos.offset)||pos.offset<0||pos.offset>(['top','bottom'].includes(pos.side)?l.w:l.h))put('error',`포트 ${p.id} 좌표 오류`,n.id)}}
  for(let i=0;i<doc.nodes.length;i++)for(let j=i+1;j<doc.nodes.length;j++){const a=layout[doc.nodes[i].id],b=layout[doc.nodes[j].id];if(a&&b&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y)put('error',`블록 겹침: ${doc.nodes[i].id} / ${doc.nodes[j].id}`,doc.nodes[i].id)}
- const starts=doc.nodes.filter(n=>n.type==='start');if(!starts.length)put('warning','시작 블록이 없습니다');const visited=new Set(),stack=starts.map(n=>n.id);while(stack.length){const id=stack.pop();if(visited.has(id))continue;visited.add(id);stack.push(...(adj.get(id)||[]))}for(const n of doc.nodes){if(starts.length&&!visited.has(n.id))put('warning','시작 블록에서 도달할 수 없습니다',n.id);if(n.type==='condition'||n.type==='loop')for(const p of n.ports.filter(p=>p.kind==='flow'&&p.direction==='output'))if(!outputs.get(n.id+':'+p.id))put('warning',`${p.id} 분기가 연결되지 않았습니다`,n.id)}
+ const starts=doc.nodes.filter(n=>n.type==='start');if(!starts.length)put('warning','시작 블록이 없습니다');const visited=new Set(),stack=starts.map(n=>n.id);while(stack.length){const id=stack.pop();if(visited.has(id))continue;visited.add(id);stack.push(...(adj.get(id)||[]))}for(const n of doc.nodes){if(starts.length&&!visited.has(n.id))put('warning','시작 블록에서 도달할 수 없습니다',n.id);if(n.type==='condition'||n.type==='loop')for(const p of n.ports.filter(p=>p.kind==='flow'&&p.direction==='output'))if(!outputs.get(JSON.stringify([n.id,p.id])))put('warning',`${p.id} 분기가 연결되지 않았습니다`,n.id)}
  return result;}
 function diff(base,next){const changes=[];for(const kind of ['nodes','edges']){const a=new Map((base[kind]||[]).map(v=>[v.id,v])),b=new Map((next[kind]||[]).map(v=>[v.id,v]));for(const [id,val] of b){if(!a.has(id))changes.push({kind,id,action:'added'});else if(JSON.stringify(a.get(id))!==JSON.stringify(val))changes.push({kind,id,action:'changed'})}for(const [id] of a)if(!b.has(id))changes.push({kind,id,action:'removed'});}return changes;}
 function threeWay(base,local,remote,choices={}){const merged=clone(remote),conflicts=[];for(const field of ['nodes','edges']){const b=new Map((base[field]||[]).map(x=>[x.id,x])),l=new Map((local[field]||[]).map(x=>[x.id,x])),r=new Map((remote[field]||[]).map(x=>[x.id,x]));const out=new Map(r);for(const id of new Set([...b.keys(),...l.keys(),...r.keys()])){const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),lc=!eq(b.get(id),l.get(id)),rc=!eq(b.get(id),r.get(id));if(lc&&rc&&!eq(l.get(id),r.get(id))){conflicts.push({field,id,local:l.get(id),remote:r.get(id)});if(choices[`${field}:${id}`]!=='local')continue;}if(lc&&(!rc||choices[`${field}:${id}`]==='local')){if(l.has(id))out.set(id,l.get(id));else out.delete(id)}}merged[field]=[...out.values()]}

@@ -12,6 +12,6 @@ assert(ext.includes("msg.type==='updatePanelSettings'"));
 assert(ext.includes("msg.type==='updateGridSettings'"));
 assert(ext.includes("msg.type==='updateThemeSetting'"));
 assert(ed.includes("send('updatePanelSettings'"));
-assert(!pkg.contributes.configuration.properties['flowforge.theme']);
-assert(!pkg.contributes.configuration.properties['flowforge.gridMode']);
+assert(!pkg.contributes.configuration?.properties?.['flowforge.theme']);
+assert(!pkg.contributes.configuration?.properties?.['flowforge.gridMode']);
 console.log('FlowForge unified settings tests passed');
