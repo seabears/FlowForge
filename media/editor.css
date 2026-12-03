@@ -226,3 +226,18 @@ footer button{font-size:11px;line-height:16px;padding:3px 6px}
 #problems.hidden{display:none}
 #issueRows button:disabled{opacity:.85}
 .block .branch{font-weight:600;pointer-events:none;paint-order:stroke;stroke:var(--canvas-bg);stroke-width:4}
+
+/* Separate type identity from selection, execution and error indicators. */
+:root{
+ --band-ink:#0b1727;
+ --type-start:#93df62; --type-end:#ff7978; --type-process:#74adff;
+ --type-condition:#ffdc52; --type-loop:#ff9a48; --type-io:#c09aff;
+ --type-function:#53d8fa; --type-subflow:#fb91c9; --type-conversion:#44dfb4;
+}
+:root[data-theme="light"],:root[data-theme="vscode"][data-vscode-light="true"],
+:root[data-theme="vscode"] body:is(.vscode-light,.vscode-high-contrast-light){
+ --band-ink:#fff;
+ --type-start:#427a12; --type-end:#c53140; --type-process:#205fc9;
+ --type-condition:#916900; --type-loop:#b34506; --type-io:#763ec9;
+ --type-function:#006d91; --type-subflow:#b02579; --type-conversion:#007860;
+}

@@ -28,6 +28,37 @@ const fs=require('node:fs');
   fs.mkdirSync(process.env.FLOWFORGE_SCREENSHOTS,{recursive:true});
   await page.screenshot({path:path.join(process.env.FLOWFORGE_SCREENSHOTS,name+'.png')});
  };
+
+ // Render every block together, including the two VS Code theme variants.
+ const palette=M.empty();
+ const labels=['시작','종료','처리','조건','입출력','함수 호출','반복','하위 차트','자료형 변환'];
+ const details=['흐름 시작','흐름 종료','total = total + 1','speed > 100','센서 값 읽기','update(value)','i < 10','초기화','i32 → f32'];
+ const order=['start','end','process','condition','io','function','loop','subflow','conversion'];
+ order.forEach((type,i)=>M.addNode(palette,type,2+(i%3)*10+(i<2?1:0),2+Math.floor(i/3)*6,{title:labels[i],description:details[i]}));
+ for(const theme of ['dark','midnight','light','vscode','vscode-light']){
+  await page.evaluate(light=>document.body.classList.toggle('vscode-light',light),theme==='vscode-light');
+  await load(palette,theme==='vscode-light'?'vscode':theme);
+  const colors=await page.evaluate(()=>[...document.querySelectorAll('.block')].map(block=>{
+   const paint=sel=>getComputedStyle(block.querySelector(sel)).fill;
+   const luminance=color=>{
+    const [r,g,b]=color.match(/\d+/g).map(value=>value/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+   };
+   const band=paint('.type-band'),ink=paint('.block-title');
+   const [low,high]=[luminance(band),luminance(ink)].sort((a,b)=>a-b);
+   return {band,contrast:(high+.05)/(low+.05)};
+  }));
+  assert.equal(new Set(colors.map(c=>c.band)).size,9);
+  const min=Math.min(...colors.map(c=>c.contrast));
+  console.log(theme,'minimum title contrast',min.toFixed(2));
+  assert(min>=4.5);
+  if(process.env.FLOWFORGE_SCREENSHOTS&&['dark','light'].includes(theme)){
+   fs.mkdirSync(process.env.FLOWFORGE_SCREENSHOTS,{recursive:true});
+   await page.locator('#blocks').screenshot({path:path.join(process.env.FLOWFORGE_SCREENSHOTS,'palette-'+theme+'.png')});
+  }
+ }
+ await page.evaluate(()=>document.body.classList.remove('vscode-light'));
+
  await load(M.normalize(require('../examples/motor-current-v2.flow.json')).document);
  await shot('editor');
  await page.locator('.link').first().locator('path').nth(1).dispatchEvent('pointerdown',{button:0,pointerId:1,clientX:310,clientY:300});

@@ -2,7 +2,7 @@
   "name": "flowforge-rust",
   "displayName": "FlowForge — Visual Logic IDE",
   "description": "Grid-locked visual logic design, versioned .flow.json, diagram diff and simulation.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publisher": "local-dev",
   "license": "MIT",
   "engines": {

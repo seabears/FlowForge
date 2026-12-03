@@ -2,7 +2,8 @@
 const api=acquireVsCodeApi(),M=window.FlowModel,F=window.FlowFeatures,G=22,$=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let subflows={},sourceStates={},doc=M.empty(),selected=new Set(),selectedEdge=null,selectedEdges=new Set(),zoom=1,pan={x:140,y:65},drag=null,ready=false,past=[],future=[],base=null,saved=true,filename='',conflict=null,issues=[],simulation=null,simState=null,clipboard=null,hotEdge=null,editField=null,guideLines=[],gridMode='auto',gridStyle='dots',theme='dark',gridCustom=false,paletteDragging=false;
 const node=id=>doc.nodes.find(n=>n.id===id),L=n=>doc.layout.nodes[n.id],cl=M.clone,pt=(x,y)=>({x:Math.round(x),y:Math.round(y)}),send=(type,fields={})=>api.postMessage({type,...fields});
-const styles={start:'#79c7ac',end:'#df929f',process:'#84adf6',condition:'#83c7ac',io:'#bd9df3',function:'#a8b6f7',loop:'#e4bd84',subflow:'#93b2ef',conversion:'#b7a0ef'};
+// Share the same type colors across the canvas, library and quick picker.
+const styles=Object.fromEntries(Object.keys(M.TYPES).map(type=>[type,'var(--type-'+type+')']));
 const titles={start:'시작',end:'종료',process:'처리',condition:'조건',io:'입출력',function:'함수 호출',loop:'반복',subflow:'하위 차트',conversion:'자료형 변환'};
 $('#app').innerHTML=`<div class="root"><header>
 <b class="brand"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6h12v12H6z" stroke="currentColor" stroke-width="2" transform="rotate(45 12 12)"/><path d="M7 12h10m-5-5v10" stroke="currentColor" stroke-width="2"/></svg>FlowForge</b>
@@ -127,7 +128,7 @@ function moveSegmentPath(original,index,coord){
  if(normalized.length<4||!manualPathIsUsable(normalized)||!validOrthogonalPath(normalized))return null;
  return normalized;
 }
-function shape(n){const l=L(n),x=l.x*G,y=l.y*G,w=l.w*G,h=l.h*G,c=styles[n.type]||'#8da3bd',sel=selected.has(n.id),invalid=issues.some(i=>i.severity==='error'&&i.nodeId===n.id),active=simState?.nodeId===n.id;const color=invalid?'#ed7e84':active?'#7bd2b0':sel?'#8cbdff':c;
+function shape(n){const l=L(n),x=l.x*G,y=l.y*G,w=l.w*G,h=l.h*G,c=styles[n.type]||'#8da3bd',sel=selected.has(n.id),invalid=issues.some(i=>i.severity==='error'&&i.nodeId===n.id),active=simState?.nodeId===n.id;const color=invalid?'#ed7e84':active?'#7bd2b0':c;
  const ports=(n.ports||[]).map(p=>{const pos=position(n,p),kindColor=p.kind==='data'?'#c5a5f5':p.direction==='input'?'var(--port-input)':'#88b9fa';const label=p.direction==='output'&&p.kind==='flow'&&l.portPositions?.[p.id]?.side==='bottom'?({true:'참',false:'거짓',body:'반복',exit:'종료'})[p.id]:null;
  return `${label?`<text class="branch" x="${pos.x*G+9}" y="${pos.y*G+16}" font-size="11" fill="var(--text)">${esc(label)}</text>`:''}<circle class="port-hit" cx="${pos.x*G}" cy="${pos.y*G}" r="13" data-node="${esc(n.id)}" data-port="${esc(p.id)}" fill="transparent" pointer-events="all"/><circle class="port ${p.direction} ${p.kind}" cx="${pos.x*G}" cy="${pos.y*G}" r="6" data-node="${esc(n.id)}" data-port="${esc(p.id)}" fill="${kindColor}" stroke="${c}" stroke-width="2"><title>${esc(p.id)} · ${esc(p.kind)} · ${esc(p.direction)}</title></circle>`}).join('');
 
@@ -141,11 +142,11 @@ function shape(n){const l=L(n),x=l.x*G,y=l.y*G,w=l.w*G,h=l.h*G,c=styles[n.type]|
  <title>${esc(n.title)} · ${esc(detail)}</title>
  <rect class="block-hitbox" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>
  ${sel?`<rect x="${x-4}" y="${y-4}" width="${w+8}" height="${height+8}" rx="13" fill="none" stroke="var(--blue)" stroke-width="2" opacity=".65"/>`:''}
- <rect class="blockbox" x="${x}" y="${y}" width="${w}" height="${height}" rx="9" fill="var(--node-bg)" stroke="${n.locked&&!invalid&&!active?'#7e8b9d':color}" stroke-dasharray="${n.locked?'none':'5 4'}" stroke-width="${invalid||active?2.5:1.4}"/>
- <rect x="${x+1}" y="${y+1}" width="${w-2}" height="${Math.min(height-2,38)}" rx="8" fill="${c}" opacity=".10"/>
- <g transform="translate(${x+10} ${y+center-9})">${symbol(n.type)}</g>
- <text class="block-title" x="${x+34}" y="${y+center+4}" font-size="13" fill="var(--node-title)" font-weight="600">${esc(shorten(n.title,w-(badge?54:38),13))}</text>
- ${badge?`<text x="${x+w-18}" y="${y+center+5}" fill="${invalid?'#f16e73':warning||broken?'#d89a30':'var(--node-title)'}" font-weight="bold">${badge}</text>`:''}
+ <rect class="blockbox" x="${x}" y="${y}" width="${w}" height="${height}" rx="9" fill="var(--node-bg)" stroke="${color}" stroke-dasharray="${n.locked?'none':'5 4'}" stroke-width="${invalid||active?2.5:1.4}"/>
+ <rect class="type-band" x="${x+2}" y="${y+2}" width="${w-4}" height="${Math.min(height-4,36)}" rx="6" fill="${c}"/>
+ <g transform="translate(${x+10} ${y+center-9})">${symbol(n.type,true)}</g>
+ <text class="block-title" x="${x+34}" y="${y+center+4}" font-size="13" fill="var(--band-ink)" font-weight="650">${esc(shorten(n.title,w-(badge?54:38),13))}</text>
+ ${badge?`<text x="${x+w-18}" y="${y+center+5}" fill="var(--band-ink)" font-weight="bold">${badge}</text>`:''}
  ${n.compact||h<60?'':`<text x="${x+12}" y="${y+Math.min(h-10,64)}" font-size="12" fill="var(--node-description)">${esc(shorten(String(detail||'').replace(/\s+/g,' '),w-20,12))}</text>`}
  ${ports}${n.locked?'':`<rect class="resize" data-resize="${esc(n.id)}" x="${x+w-9}" y="${y+h-9}" width="12" height="12" rx="3" fill="var(--blue)"/>`}</g>`;
 
@@ -193,8 +194,8 @@ const glyphs={
  io:'M6 4H19L14 16H1Z',function:'M4 16H6Q8 16 9 10T13 4H16M5 9H14',
  subflow:'M2 3H10V9H2Z M10 11H18V17H10Z M5 9V14H10',conversion:'M2 6H17L13 2M18 14H3L7 18'
 };
-function symbol(type){
- return `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="${glyphs[type]}" stroke="${styles[type]}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>`;
+function symbol(type,inBand=false){
+ return `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="${glyphs[type]}" stroke="${inBand?'var(--band-ink)':styles[type]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>`;
 }
 function populatePalette(){
  const term=$('#blockSearch').value.trim().toLowerCase();

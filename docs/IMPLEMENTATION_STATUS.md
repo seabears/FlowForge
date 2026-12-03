@@ -76,3 +76,9 @@
 | ARC-05 | VS Code 확장 호스트 | Windows VSCode 실환경 미검증. 브라우저 검사는 VS Code 메시지 경계를 모의하며 실제 디스크 저장과 단축키 전달은 별도 확인 필요 |
 
 Chrome과 Playwright가 준비된 개발 환경에서 저장소 루트의 `node test/editor_browser.js`로 편집기 상호작용을 검사한다. 런타임에 Playwright는 필요하지 않다.
+
+## v0.9.1 · 블록 색상
+
+UI-01, UI-02, UI-10 — media/editor.js의 shape와 symbol, media/editor.css의 테마별 변수로 9종 블록 제목과 라이브러리 아이콘 색을 통일했다. 선택 테두리와 잠금 선 모양은 유지한다.
+
+test/editor_browser.js에서 다크, 미드나이트, 라이트, VS Code 연동 다크·라이트 5개 설정의 45개 조합을 검사했다. 각 설정의 제목 배경 9색이 모두 다르며 브라우저 계산 색상 기준 글자 명암비는 최소 4.97:1이다. Windows VSCode 실환경 미검증.
