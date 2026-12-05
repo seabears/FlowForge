@@ -44,10 +44,9 @@
 /* Collapsible left/right docking panels: stable thin expand tabs remain visible. */
 .side-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-5px 0 11px}
 .side-panel-heading h3{margin:0}
-.side-collapse{flex:none;font-size:18px;line-height:1;padding:3px 7px;min-width:27px;min-height:26px;border-color:#465d7b;background:#28394f}
-.panel-rail{display:none;align-self:stretch;flex:none;width:22px;min-width:22px;padding:0;background:#23344a;color:#a9caef;border:0;border-radius:0;z-index:3;font-size:16px;transition:background .14s ease}
-.panel-rail:hover{background:#385474}
-.panel-rail.visible{display:block}
+.panel-rail{display:grid;place-items:center;align-self:center;flex:none;width:14px;height:68px;padding:0;border:1px solid var(--line);z-index:3;font:20px/1 system-ui}
+.panel-rail.left{border-left:0;border-radius:0 7px 7px 0}
+.panel-rail.right{border-right:0;border-radius:7px 0 0 7px}
 #library.closed,#props.closed{width:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden!important}
 #library:not(.closed),#props:not(.closed){min-width:0}
 @media(max-width:1100px){#library:not(.closed){width:200px;padding:16px 12px;overflow:auto;border-right:1px solid var(--line)}}
@@ -125,7 +124,6 @@ h3,.settings-kicker{color:var(--muted)}label,.settings-field label{color:var(--h
 .settings-nav{border-color:var(--line)}.settings-nav button{color:var(--muted)}.settings-nav button.active{color:var(--text);border-bottom-color:var(--blue)}
 .settings-field,.shortcut-row{border-color:var(--line)}
 .panel-rail{background:var(--rail-bg);color:var(--text)}.panel-rail:hover{background:var(--control-hover)}
-.side-collapse{background:var(--control-bg);border-color:var(--line)}
 footer{background:var(--footer-bg);color:var(--muted);border-color:var(--line)}
 #shell.grid-visible.grid-dots{background-image:radial-gradient(circle,var(--grid-dot) 1px,transparent 1px)}
 #shell.grid-visible.grid-lines{background-image:linear-gradient(to right,var(--grid-lines) 1px,transparent 1px),linear-gradient(to bottom,var(--grid-lines) 1px,transparent 1px)}
@@ -211,7 +209,11 @@ footer button{font-size:11px;line-height:16px;padding:3px 6px}
 :root[data-theme=light] .err{color:#bd2944}:root[data-theme=light] .warn{color:#986300}
 @media(max-width:900px){
  .work{position:relative}
- .work aside:not(.overlay-open),.work .panel-rail{display:none!important}
+ .work aside:not(.overlay-open){display:none!important}
+ .work .panel-rail{position:absolute;top:50%;transform:translateY(-50%);width:18px;z-index:10}
+ .panel-rail.left{left:0}.panel-rail.right{right:0}
+ .panel-rail.left[aria-expanded=true]{left:min(270px,85%)}
+ .panel-rail.right[aria-expanded=true]{right:min(270px,85%)}
  .work #library.overlay-open,.work #props.overlay-open{display:block!important;position:absolute;top:0;bottom:0;z-index:9;width:min(270px,85%)!important;padding:16px 12px!important;overflow:auto!important;box-shadow:0 10px 25px #0004}
  #library.overlay-open{left:0}#props.overlay-open{right:0}
  #filename{display:none}

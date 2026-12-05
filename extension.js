@@ -61,7 +61,26 @@ async function readDisk(uri){return Buffer.from(await vscode.workspace.fs.readFi
 async function writeSafe(uri,data,expected){const current=await readDisk(uri);if(hash(current)!==expected)throw Error('외부 파일 변경이 감지되어 덮어쓰기를 중단했습니다. Diff에서 병합하세요.');
  const folder=path.dirname(uri.fsPath),tmp=path.join(folder,'.'+path.basename(uri.fsPath)+'.'+process.pid+'.tmp');try{await fs.promises.writeFile(tmp,serialize(data));await fs.promises.rename(tmp,uri.fsPath)}finally{await fs.promises.unlink(tmp).catch(()=>{})}return hash(serialize(data))}
 function updateDiagnostics(uri,issues){const d=issues.map((p,i)=>{const problem=new vscode.Diagnostic(new vscode.Range(0,0,0,1),p.message,p.severity==='error'?vscode.DiagnosticSeverity.Error:vscode.DiagnosticSeverity.Warning);problem.source='FlowForge';problem.code=p.nodeId||`issue-${i}`;return problem});diagnostics.set(uri,d)}
-async function openDiagram(uri){if(!uri){const picked=await vscode.window.showOpenDialog({canSelectMany:false,filters:{'FlowForge':['json']}});if(!picked?.length)return;uri=picked[0]}const key=uri.toString();if(openPanels.has(key)){openPanels.get(key).panel.reveal();return}
+// Never run imported HTML in the extension host or write JSON over a shared page.
+async function importPortable(uri){
+ try{
+  const {chart}=require('./core/portable')().parse(await readDisk(uri));
+  model.problems(model.normalize(chart).document);
+  const suggested=vscode.Uri.file(uri.fsPath.replace(/\.html?$/i,'.flow.json'));
+  const target=await vscode.window.showSaveDialog({
+   title:'HTML을 편집할 FlowForge 사본 만들기',defaultUri:suggested,
+   filters:{'FlowForge':['json']},saveLabel:'편집용 사본 저장'
+  });
+  if(!target)return;
+  const out=target.fsPath.endsWith('.flow.json')?target:vscode.Uri.file(target.fsPath.replace(/\.json$/i,'')+'.flow.json');
+  await fs.promises.writeFile(out.fsPath,serialize(chart),{flag:'wx'});
+  return openDiagram(out);
+ }catch(error){
+  const reason=error.code==='EEXIST'?'같은 이름의 파일이 있습니다. 새 이름으로 저장하세요.':error.message;
+  return vscode.window.showErrorMessage('FlowForge HTML 가져오기 실패 · '+reason);
+ }
+}
+async function openDiagram(uri){if(!uri){const picked=await vscode.window.showOpenDialog({canSelectMany:false,filters:{'FlowForge':['json','html','htm']}});if(!picked?.length)return;uri=picked[0]}if(/\.html?$/i.test(uri.fsPath))return importPortable(uri);const key=uri.toString();if(openPanels.has(key)){openPanels.get(key).panel.reveal();return}
  let disk=await readDisk(uri),parsed;try{parsed=JSON.parse(disk)}catch(e){return vscode.window.showErrorMessage('JSON 파싱 실패: '+e.message)}
  let norm;try{norm=model.normalize(parsed)}catch(e){return vscode.window.showErrorMessage(e.message)}
  if(norm.migrated){const pick=await vscode.window.showInformationMessage('구형 FlowForge 문서입니다. 백업한 뒤 v2로 변환할까요?',{modal:true},'변환','읽기 전용');if(!pick)return;if(pick==='변환'){const backup=uri.fsPath+'.v1-backup-'+Date.now()+'.json';await fs.promises.copyFile(uri.fsPath,backup);disk=await writeSafe(uri,norm.document,hash(disk)).then(()=>serialize(norm.document));vscode.window.showInformationMessage('기존 파일 백업: '+backup+(norm.notes.length?' · 주의: '+norm.notes.join('; '):''))}else {vscode.window.showInformationMessage('변환되지 않은 문서는 JSON 텍스트로 열립니다.');return vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri))}}

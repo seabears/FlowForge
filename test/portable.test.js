@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const format=require('../core/portable')();
+const sample=require('../examples/shipping.flow.json');
+const chart=structuredClone(sample);
+chart.name='가나다 </script><script>alert(1)</script> & $&';
+chart.extensions.extra={flags:[true,32],note:'<태그>'};
+const payload=format.encode(chart,true,'light');
+assert.equal(payload.match(/<\/script>/g).length,1);
+assert.deepEqual(format.parse(payload),{format:'flowforge/1',chart,view:true,theme:'light'});
+assert.throws(()=>format.parse('<html>other</html>'));
+assert.throws(()=>format.parse(payload.slice(0,-5)));
+assert.throws(()=>format.parse(format.encode({})));

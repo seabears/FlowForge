@@ -61,6 +61,19 @@ const fs=require('node:fs');
 
  await load(M.normalize(require('../examples/motor-current-v2.flow.json')).document);
  await shot('editor');
+ // The handles must stay next to the canvas even when a sidebar scrolls.
+ for(const left of [true,false]){
+  const panel=left?'#library':'#props',rail=panel+'Rail';
+  const r=await box(rail),p=await box(panel);
+  assert(r.width<=18 && r.height>=44);
+  assert(Math.abs(left?r.x-p.x-p.width:p.x-r.x-r.width)<1);
+  assert(Math.abs(r.y+r.height/2-p.y-p.height/2)<1);
+  await click(rail);
+  assert.equal(await page.textContent(rail),left?'›':'‹');
+  await click(rail);
+  assert.equal(await page.textContent(rail),left?'‹':'›');
+ }
+ await page.waitForFunction(()=>document.querySelector('#props').offsetWidth===258);
  await page.locator('.link').first().locator('path').nth(1).dispatchEvent('pointerdown',{button:0,pointerId:1,clientX:310,clientY:300});
  const handle=await page.locator('[data-segment]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()).sort((a,b)=>b.width+b.height-a.width-a.height)[0]);
  assert(handle);
@@ -140,6 +153,12 @@ const fs=require('node:fs');
   await page.setViewportSize({width,height:720});
   assert(await page.evaluate(()=>document.querySelector('header').scrollWidth<=innerWidth));
   if(width<=760){
+   for(const panel of ['#library','#props']){
+    await click(panel+'Rail');
+    assert(await page.isVisible(panel));
+    await click(panel+'Rail');
+    assert(!await page.isVisible(panel));
+   }
    await click('#leftToggle');assert(await page.isVisible('#library'));
    await click('#rightToggle');assert(!await page.isVisible('#library'));assert(await page.isVisible('#props'));
    await click('#rightToggle');assert(!await page.isVisible('#props'));
