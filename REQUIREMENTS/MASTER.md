@@ -14,6 +14,7 @@
 | ARC-03 | `nodes`, `edges`, `layout`를 분리하여 시각 위치 수정이 로직 실행 의미를 변경하지 않음 | 확정 |
 | ARC-04 | 알 수 없는 JSON 필드 보존, 파일 포맷 호환 유지, 스키마 변경 시 승인/백업 | 확정 |
 | ARC-05 | VSIX 생성과 Windows VSCode 실제 실행까지 검증하여 배포 | 확정 / Windows 검증 미완료 |
+| WEB-01 | 개발은 develop에서 진행하고 main에 병합되면 웹 편집기를 자동 빌드하여 GitHub Pages에 배포 | 확정 |
 
 ## B. 캔버스 및 입력 — **최신 정책**
 

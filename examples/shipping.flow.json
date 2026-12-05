@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 2,
+  "documentId": "shipping-example",
+  "revision": 0,
+  "name": "장바구니 배송비 계산",
+  "variables": [
+    {
+      "id": "cart",
+      "dataType": "i32",
+      "initialValue": 0
+    },
+    {
+      "id": "fee",
+      "dataType": "i32",
+      "initialValue": 0
+    },
+    {
+      "id": "total",
+      "dataType": "i32",
+      "initialValue": 0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "title": "주문 시작",
+      "description": "장바구니 배송비 계산",
+      "expression": "",
+      "locked": false,
+      "ports": [
+        {
+          "id": "next",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 9,
+        "y": 0
+      }
+    },
+    {
+      "id": "cart",
+      "type": "process",
+      "title": "상품 금액 설정",
+      "description": "금액을 25000으로 바꿔 배송비를 비교해 보세요.",
+      "expression": "cart = 35000",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        },
+        {
+          "id": "next",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "check",
+      "type": "condition",
+      "title": "무료 배송 대상?",
+      "description": "",
+      "expression": "cart >= 30000",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        },
+        {
+          "id": "true",
+          "kind": "flow",
+          "direction": "output"
+        },
+        {
+          "id": "false",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 8,
+        "y": 12
+      }
+    },
+    {
+      "id": "free",
+      "type": "process",
+      "title": "무료 배송",
+      "description": "",
+      "expression": "fee = 0",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        },
+        {
+          "id": "next",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 1,
+        "y": 19
+      }
+    },
+    {
+      "id": "paid",
+      "type": "process",
+      "title": "기본 배송비",
+      "description": "",
+      "expression": "fee = 3000",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        },
+        {
+          "id": "next",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 15,
+        "y": 19
+      }
+    },
+    {
+      "id": "sum",
+      "type": "process",
+      "title": "결제 금액 계산",
+      "description": "",
+      "expression": "total = cart + fee",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        },
+        {
+          "id": "next",
+          "kind": "flow",
+          "direction": "output"
+        }
+      ],
+      "position": {
+        "x": 8,
+        "y": 26
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "title": "주문 완료",
+      "description": "실행 결과에서 total 확인",
+      "expression": "",
+      "locked": false,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "flow",
+          "direction": "input"
+        }
+      ],
+      "position": {
+        "x": 9,
+        "y": 32
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "start_cart",
+      "kind": "flow",
+      "source": {
+        "nodeId": "start",
+        "portId": "next"
+      },
+      "target": {
+        "nodeId": "cart",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "cart_check",
+      "kind": "flow",
+      "source": {
+        "nodeId": "cart",
+        "portId": "next"
+      },
+      "target": {
+        "nodeId": "check",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "check_free",
+      "kind": "flow",
+      "source": {
+        "nodeId": "check",
+        "portId": "true"
+      },
+      "target": {
+        "nodeId": "free",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "check_paid",
+      "kind": "flow",
+      "source": {
+        "nodeId": "check",
+        "portId": "false"
+      },
+      "target": {
+        "nodeId": "paid",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "free_sum",
+      "kind": "flow",
+      "source": {
+        "nodeId": "free",
+        "portId": "next"
+      },
+      "target": {
+        "nodeId": "sum",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "paid_sum",
+      "kind": "flow",
+      "source": {
+        "nodeId": "paid",
+        "portId": "next"
+      },
+      "target": {
+        "nodeId": "sum",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "sum_end",
+      "kind": "flow",
+      "source": {
+        "nodeId": "sum",
+        "portId": "next"
+      },
+      "target": {
+        "nodeId": "end",
+        "portId": "in"
+      }
+    }
+  ],
+  "layout": {
+    "gridSize": 22,
+    "nodes": {
+      "start": {
+        "x": 9,
+        "y": 0,
+        "w": 6,
+        "h": 4,
+        "portPositions": {
+          "next": {
+            "side": "bottom",
+            "offset": 3
+          }
+        }
+      },
+      "cart": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 4
+          },
+          "next": {
+            "side": "bottom",
+            "offset": 4
+          }
+        }
+      },
+      "check": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 4
+          },
+          "true": {
+            "side": "bottom",
+            "offset": 3
+          },
+          "false": {
+            "side": "bottom",
+            "offset": 5
+          }
+        }
+      },
+      "free": {
+        "x": 1,
+        "y": 19,
+        "w": 8,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 4
+          },
+          "next": {
+            "side": "bottom",
+            "offset": 4
+          }
+        }
+      },
+      "paid": {
+        "x": 15,
+        "y": 19,
+        "w": 8,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 4
+          },
+          "next": {
+            "side": "bottom",
+            "offset": 4
+          }
+        }
+      },
+      "sum": {
+        "x": 8,
+        "y": 26,
+        "w": 8,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 4
+          },
+          "next": {
+            "side": "bottom",
+            "offset": 4
+          }
+        }
+      },
+      "end": {
+        "x": 9,
+        "y": 32,
+        "w": 6,
+        "h": 4,
+        "portPositions": {
+          "in": {
+            "side": "top",
+            "offset": 3
+          }
+        }
+      }
+    },
+    "edges": {},
+    "groups": []
+  },
+  "bindings": {},
+  "extensions": {}
+}

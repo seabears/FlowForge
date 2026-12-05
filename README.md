@@ -4,6 +4,13 @@
 
 설치 없이 브라우저에서 장바구니 배송비 예제를 편집하고 실행해 보세요. 작업한 차트는 **파일 저장**을 눌러 `.flow.json` 파일로 내려받을 수 있습니다.
 
+## 개발과 웹 배포
+
+개발은 `develop`에서 진행합니다. `develop`에 푸시하면 공개 사이트는 그대로 유지됩니다.
+`main`에 머지하면 [GitHub Actions](https://github.com/seabears/FlowForge/actions/workflows/pages.yml)가 테스트를 실행하고 웹 편집기를 빌드합니다. 성공한 빌드의 `index.html`만 GitHub Pages에 게시합니다. `main`에 직접 푸시해도 같은 작업이 실행됩니다.
+
+로컬에서는 Node.js 22로 `node build-browser.js`를 실행한 뒤 생성된 `FlowForge.html`을 브라우저에서 엽니다.
+
 ## 소개
 
 **FlowForge**는 VS Code에서 프로그램의 로직을 플로우차트 형태로 설계하고 편집하는 시각적 로직 도구입니다.
