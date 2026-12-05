@@ -85,3 +85,14 @@ test/editor_browser.js에서 다크, 미드나이트, 라이트, VS Code 연동 
 ## WEB-01 · GitHub Pages
 
 개발 브랜치는 `develop`이다. `.github/workflows/pages.yml`은 `main` 푸시에서만 실행하며, `build-browser.js`로 생성한 HTML 하나만 배포한다. 로컬 Node 테스트 12개가 통과했다. `test/shipping.test.js`에서 배송비 기준 금액 미만·동일·초과를 확인했고 최초 생성물은 이전 공개 HTML과 동일했다. 실제 배포 결과는 GitHub Actions의 해당 커밋 실행 기록에서 확인한다.
+
+## UI-04 · UI-05 패널 조작
+
+media/editor.js의 panelState와 media/editor.css의 panel-rail이 캔버스에 맞닿는 양쪽 패널 가장자리에서 접기와 펼치기를 담당한다. test/editor_browser.js에서 데스크톱 위치 및 화살표 반전, 600px·760px 오버레이 전환을 확인했다. Windows VSCode 실환경 미검증.
+
+## v0.9.2 · WEB-02, ARC-04, NODE-01, NODE-02
+
+- build-browser.js와 core/portable.js에서 기본 HTML 저장과 선택 JSON 저장을 지원한다. media/viewer.js는 SVG 기반 오프라인 뷰어와 원본 데이터만 내보낸다. 편집하기를 누르면 새 탭과 출처를 확인하고 MessageChannel로 최신 웹 편집기에 차트를 전달한다. extension.js의 importPortable은 HTML을 실행하지 않고 새 JSON 사본을 만든다.
+- media/editor.js의 updateGrid에서 타일 중심과 SVG 원점을 일치시켰다. 차트 좌표는 유지한다.
+- test/portable.test.js와 test/portable_browser.js에서 오프라인으로 열기, 수정 후 재저장, 원본 데이터 왕복, 스크립트 문자열 처리 및 확대·이동 전후 격자 정렬을 검사했다. 27개 위치의 계산 오차는 0.001px 미만이었다.
+- Windows VSCode 실환경 미검증. VS Code의 기존 자동 저장은 JSON을 유지한다.
